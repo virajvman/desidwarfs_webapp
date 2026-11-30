@@ -5,68 +5,35 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cosmic Slice Viewer - DESI Dwarf Galaxy Catalog</title>
   <script>
-    /* Apply the saved theme to <html> before first paint to avoid a flash of the wrong mode. */
+    /* Light by default; apply the saved theme to <html> before first paint to avoid a flash of the wrong mode. */
     (function () {
+      var saved = null;
       try {
-        if (localStorage.getItem('desidwarfs-dark-mode') === '1') {
-          document.documentElement.classList.add('dark-mode');
-        }
+        saved = localStorage.getItem('desidwarfs-dark-mode');
       } catch (e) {}
+      if (saved === '1') {
+        document.documentElement.classList.add('dark-mode');
+      }
     })();
   </script>
-  <link rel="stylesheet" href="site.css" />
+  <link rel="stylesheet" href="site.css?v=8" />
   <script src="https://cdn.plot.ly/plotly-2.30.0.min.js"></script>
   <style>
-    body {
-      background-color: #ffffff;
-      color: #1a1a1a;
-      margin: 0;
-      padding: 0;
-    }
-
-    /* --- Navigation bar styling --- */
-    .topnav {
-      background-color: #004c99;
-      overflow: hidden;
-      padding: 8px 0;
-      text-align: center;
-      border-radius: 6px;
-      margin-bottom: 15px;
-    }
-
-    .topnav a {
-      color: #f2f2f2;
-      text-align: center;
-      padding: 10px 18px;
-      text-decoration: none;
-      font-size: 16px;
-      font-weight: 500;
-      transition: background-color 0.3s, color 0.3s;
-    }
-
-    .topnav a:hover {
-      background-color: #0066cc;
-      color: white;
-    }
-
-    .topnav a.active {
-      background-color: #0078e7;
-      color: white;
-      font-weight: 600;
-      border-radius: 4px;
-    }
-
     .container {
       max-width: 1400px;
       margin: 0 auto;
-      padding: 15px;
+      padding: 1.5rem 1.25rem;
+      box-sizing: border-box;
+    }
+
+    /* Controls, count and plot share one continuous surface. */
+    .panel {
+      background-color: var(--surface);
+      border-radius: 5px;
     }
 
     .controls {
-      background-color: #f0f0f0;
       padding: 20px;
-      border-radius: 8px;
-      margin-bottom: 15px;
       display: flex;
       flex-wrap: wrap;
       gap: 15px;
@@ -84,25 +51,26 @@
       width: 150px;
     }
 
-    .control-group label {
-      font-size: 0.9em;
-      color: #555;
-      font-weight: 500;
+    .control-group label,
+    .control-group span {
+      font-family: var(--font);
+      font-size: 0.85em;
+      color: var(--dim);
     }
 
     .control-group input {
       padding: 6px 10px;
-      border-radius: 4px;
-      border: 1px solid #ccc;
-      background-color: #ffffff;
-      color: #1a1a1a;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background-color: var(--field);
+      color: var(--text);
       font-size: 0.9em;
       width: 100px;
     }
 
     .control-group input:focus {
       outline: none;
-      border-color: #0078e7;
+      border-color: var(--accent);
     }
 
     /* Checkbox toggle for grid lines (styled like the controls labels, laid out inline) */
@@ -119,34 +87,37 @@
       padding: 0;
       margin: 0;
       cursor: pointer;
-      accent-color: #0078e7;
+      accent-color: var(--accent);
     }
 
-    button {
-      background-color: #0078d7;
-      color: white;
+    .controls button {
+      background-color: var(--accent);
+      color: var(--on-accent);
       border: none;
       padding: 8px 16px;
-      border-radius: 6px;
+      border-radius: 5px;
       cursor: pointer;
-      font-weight: 500;
       font-size: 0.9em;
     }
 
-    button:hover {
-      background-color: #005fa3;
+    .controls button:hover {
+      background-color: var(--accent-hover);
     }
 
-    button:disabled {
-      background-color: #555;
+    .controls button:disabled {
+      background-color: var(--surface);
+      color: var(--muted);
       cursor: not-allowed;
     }
 
     #plotContainer {
-      background-color: #f5f5f5;
-      border-radius: 8px;
       padding: 10px;
       min-height: 700px;
+    }
+
+    /* See-through hover box (Plotly flattens alpha in hoverlabel.bgcolor, so set it here). */
+    #cosmicPlot .hovertext path {
+      fill-opacity: 0.8 !important;
     }
 
     #cosmicPlot {
@@ -156,77 +127,52 @@
     }
 
     .subtitle {
-      color: #666;
+      max-width: 78ch;
+      color: var(--dim);
+    }
+
+    .nowrap {
+      white-space: nowrap;
+    }
+
+    .subtitle sub,
+    .subtitle sup {
+      line-height: 0;
     }
 
     .info-text {
-      margin: 10px 0;
-      font-size: 0.9em;
-      color: #666;
+      margin: 0;
+      padding: 0 20px 4px;
+      font-family: var(--font);
+      font-size: 0.85em;
+      color: var(--dim);
       text-align: center;
     }
 
     .loading {
       text-align: center;
       padding: 20px;
-      color: #666;
-    }
-
-    /* --- Dark mode overrides (toggled via shared dark-mode-toggle.js; class on <html>) --- */
-    html.dark-mode body {
-      background-color: #0e0e0e;
-      color: #e8e8e8;
-    }
-    html.dark-mode body .controls {
-      background-color: #1a1a1a;
-    }
-    html.dark-mode body .control-group label {
-      color: #ccc;
-    }
-    html.dark-mode body .control-group input {
-      background-color: #2a2a2a;
-      color: #e8e8e8;
-      border-color: #444;
-    }
-    html.dark-mode body #plotContainer {
-      background-color: #1a1a1a;
-    }
-    html.dark-mode body .subtitle,
-    html.dark-mode body .info-text,
-    html.dark-mode body .loading {
-      color: #aaa;
-    }
-    /* Orange-filled buttons in dark mode (Render / Reset / grid toggle) */
-    html.dark-mode body button {
-      background-color: #e8a855;
-      color: #1a1a1a;
-    }
-    html.dark-mode body button:hover {
-      background-color: #f0c060;
-    }
-    html.dark-mode body button:disabled {
-      background-color: #555;
-      color: #ccc;
-    }
-    /* Match the grid-toggle checkbox to the orange dark-mode accent */
-    html.dark-mode body .grid-toggle input[type="checkbox"] {
-      accent-color: #e8a855;
+      font-family: var(--font);
+      color: var(--dim);
     }
   </style>
 </head>
 <body>
   <nav class="topnav">
     <a href="index.html">Home</a>
-    <a href="interactive.html">Interactive Catalog Search</a>
-    <a href="cosmic_slice.html" class="active">Cosmic Slice Viewer</a>
+    <a href="interactive.html">Catalog search</a>
+    <a href="cosmic_slice.html" class="active">Cosmic slice</a>
   </nav>
 
   <div class="container">
-    <h1 style="text-align: center; margin-bottom: 10px;">Cosmic Slice Viewer</h1>
-    <p class="subtitle" style="text-align: center; margin-bottom: 20px;">
-      Visualize the large-scale structure of the universe. Radial direction shows redshift, angular direction shows RA.
+    <p class="subtitle" style="margin: 0 0 1.25rem;">
+      Visualize the large-scale structure of the universe, as traced by dwarf galaxies
+      (<span class="nowrap">M<sub class="star">&#9733;</sub> &lt; 10<sup>9.25</sup> M<sub>&#9737;</sub></span>). Each dot is one dwarf galaxy: the radial
+      direction shows its redshift and the angular direction its RA. Click a dot to open its location on the sky in the
+      <a href="https://www.legacysurvey.org/viewer" target="_blank" rel="noopener">Legacy Surveys viewer</a>.
     </p>
 
+    <div class="panel">
     <div class="controls">
       <div class="control-group">
         <label>RA min (deg):</label>
@@ -282,15 +228,10 @@
         <div class="loading">To get started, click on Render plot</div>
       </div>
     </div>
+    </div>
   </div>
 
   <script>
-    // Cosmology parameters
-    const H0 = 70; // km/s/Mpc
-    const OMEGA_M = 0.3;
-    const OMEGA_LAMBDA = 0.7;
-    const C = 299792.458; // km/s
-
     // Data storage
     let catalogData = [];
     let filteredData = [];
@@ -311,36 +252,22 @@
     // must map to the bright end to stay visible on the dark background.
     const COSMIC = COSMIC_R.map(([t], i) => [t, COSMIC_R[COSMIC_R.length - 1 - i][1]]);
 
-    // Plot colors follow the shared light/dark theme (body.dark-mode class)
+    // Plot colors follow the shared light/dark theme tokens in site.css (class on <html>).
+    // The plot background is transparent so the #plotContainer surface shows through.
     function plotTheme() {
+      const css = getComputedStyle(document.documentElement);
+      const token = name => css.getPropertyValue(name).trim();
       const dark = document.documentElement.classList.contains('dark-mode');
-      return dark
-        ? { bg: '#1a1a1a', fg: '#e8e8e8', grid: 'rgba(255,255,255,0.18)', axisLine: '#777', marker: '#7eb8ff' }
-        : { bg: '#ffffff', fg: '#222222', grid: 'rgba(0,0,0,0.15)',     axisLine: '#999', marker: '#000000' };
-    }
-
-    // Comoving distance calculation from redshift
-    function comovingDistance(z) {
-      if (z <= 0) return 0;
-      
-      // For small z, use approximation
-      if (z < 0.1) {
-        return (C / H0) * z;
-      }
-      
-      // For larger z, use numerical integration
-      // D_c = (c/H0) * integral[0 to z] dz' / sqrt(OMEGA_M*(1+z')^3 + OMEGA_LAMBDA)
-      const nSteps = 100;
-      const dz = z / nSteps;
-      let integral = 0;
-      
-      for (let i = 0; i < nSteps; i++) {
-        const zStep = (i + 0.5) * dz;
-        const integrand = 1 / Math.sqrt(OMEGA_M * Math.pow(1 + zStep, 3) + OMEGA_LAMBDA);
-        integral += integrand * dz;
-      }
-      
-      return (C / H0) * integral;
+      return {
+        bg: 'rgba(0,0,0,0)',
+        fg: token('--text'),
+        grid: token('--rule'),
+        field: token('--field'),
+        border: token('--border'),
+        axisLine: token('--muted'),
+        marker: dark ? '#7eb8ff' : '#000000',
+        font: 'Charter, "PT Serif", Palatino, Georgia, serif'
+      };
     }
 
     // Load catalog data (Parquet via hyparquet; snappy is built in, no extra deps)
@@ -376,8 +303,7 @@
             // Membership flags can overlap (e.g. BGS Bright + LOWZ); join the set ones
             samples: [r.IS_BGS_BRIGHT && 'BGS Bright', r.IS_BGS_FAINT && 'BGS Faint',
                       r.IS_LOWZ && 'LOWZ', r.IS_ELG && 'ELG', r.IS_OTHER && 'Other']
-                     .filter(Boolean).join(', '),
-            distance: comovingDistance(z)
+                     .filter(Boolean).join(', ')
           };
         }).filter(item => !isNaN(item.ra) && !isNaN(item.dec) && !isNaN(item.z) && item.z > 0);
 
@@ -452,8 +378,7 @@
         `DEC: ${g.dec.toFixed(3)}°<br>` +
         `z: ${g.z.toFixed(4)}<br>` +
         `log₁₀ M★: ${g.logm == null ? 'N/A' : g.logm.toFixed(2)}<br>` +
-        `Sample(s): ${g.samples}<br>` +
-        `Distance: ${g.distance.toFixed(1)} Mpc`
+        `Sample(s): ${g.samples}`
       );
 
       // Theme-dependent colors (light/dark)
@@ -470,10 +395,10 @@
             cmin: 7,
             cmax: 9,
             colorbar: {
-              title: { text: 'log₁₀(M★)', font: { color: theme.fg, size: 13 }, side: 'right' },
-              tickfont: { color: theme.fg, size: 11 },
-              thickness: 12,
-              len: 0.45,
+              title: { text: 'log₁₀(M★)', font: { color: theme.fg, size: 17 }, side: 'right' },
+              tickfont: { color: theme.fg, size: 14 },
+              thickness: 20,
+              len: 0.65,
               x: 1.02,
               outlinewidth: 0
             }
@@ -489,6 +414,12 @@
         marker: marker,
         text: hoverText,
         hovertemplate: '%{text}<extra></extra>',
+        hoverlabel: {
+          bgcolor: theme.field,
+          bordercolor: theme.border,
+          align: 'left',
+          font: { family: theme.font, size: 15, color: theme.fg }
+        },
         name: 'Galaxies'
       };
 
@@ -498,7 +429,8 @@
       for (const z of redshifts) if (z > maxZ) maxZ = z;
       const raMin = parseFloat(document.getElementById('ra_min').value) || 0;
       const raMax = parseFloat(document.getElementById('ra_max').value) || 360;
-      const rotation = parseFloat(document.getElementById('rotation').value) || 90;
+      const rotation = Number.isFinite(parseFloat(document.getElementById('rotation').value))
+        ? parseFloat(document.getElementById('rotation').value) : 90;   // 0 is a valid rotation
 
       // Choose a round redshift step targeting ~6 ticks (e.g. 0.001, 0.002, 0.005, 0.01, ...)
       const rawStep = maxZ / 6;
@@ -554,7 +486,7 @@
         },
         paper_bgcolor: theme.bg,
         plot_bgcolor: theme.bg,
-        font: { color: theme.fg },
+        font: { color: theme.fg, family: theme.font },
         margin: { l: 100, r: 100, t: 50, b: 50 },
         showlegend: false,
         annotations: [
@@ -577,7 +509,9 @@
         ]
       };
 
-      // Plot
+      // Plot. Drop any status message first ("Loading catalog…", "No data…"):
+      // newPlot inserts its own container but leaves existing children in place.
+      document.querySelectorAll('#cosmicPlot > .loading').forEach(el => el.remove());
       Plotly.newPlot('cosmicPlot', [trace], layout, {
         responsive: true,
         scrollZoom: true,
@@ -618,7 +552,7 @@
       document.getElementById('ra_min').value = 0;
       document.getElementById('ra_max').value = 360;
       document.getElementById('dec_center').value = 0;
-      document.getElementById('dec_width').value = 10;
+      document.getElementById('dec_width').value = 5;
       document.getElementById('z_min').value = 0;
       document.getElementById('z_max').value = 0.1;
       document.getElementById('rotation').value = 90;
@@ -666,6 +600,6 @@
     // Load catalog on page load
     loadCatalog();
   </script>
-  <script src="dark-mode-toggle.js"></script>
+  <script src="dark-mode-toggle.js?v=3"></script>
 </body>
 </html>

@@ -5,19 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>DESI Dwarf Galaxy Viewer</title>
 <script>
-  /* Apply the saved theme to <html> before first paint to avoid a flash of the wrong mode. */
+  /* Light by default; apply the saved theme to <html> before first paint to avoid a flash of the wrong mode. */
   (function () {
+    var saved = null;
     try {
-      if (localStorage.getItem('desidwarfs-dark-mode') === '1') {
-        document.documentElement.classList.add('dark-mode');
-      }
+      saved = localStorage.getItem('desidwarfs-dark-mode');
     } catch (e) {}
+    if (saved === '1') {
+      document.documentElement.classList.add('dark-mode');
+    }
   })();
 </script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pure/2.2.0/base-min.css" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pure/2.2.0/buttons-min.css" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pure/2.2.0/forms-min.css" />
-<link rel="stylesheet" href="site.css" />
+<link rel="stylesheet" href="site.css?v=8" />
 <script>
 window.MathJax = {
   tex: {
@@ -40,14 +42,17 @@ textarea,input{ margin:0.2em 0; font-size:0.9em; }
 .filter-section{ margin:0.5em 0; display:none; }
 .filter-row{ display:flex; flex-wrap:wrap; gap:0.5em; justify-content:center; margin:0.5em 0; }
 .filter-row label{ flex: 1 1 120px; }
-.credit{ font-size:80%; color:#333; line-height:1.5; }
-.credit a{ color:#0078e7; text-decoration:none; }
+.credit{ font-size:80%; color:var(--dim); line-height:1.5; }
+.credit a{ color:var(--link); text-decoration:none; }
 .pic-container{ width:calc(20% - 8px); text-align:center; display:flex; flex-direction:column; align-items:center; position:relative; min-height:180px; }
-.pic{ width:100%; height:auto; border:solid 4px #FFF; box-sizing:border-box; display:block; margin:0 auto; min-height:180px; }
+/* Always square, so the overlay lines up with the cutout at any column width. */
+.pic{ width:100%; height:auto; aspect-ratio:1; object-fit:cover; border:solid 4px var(--bg); box-sizing:border-box; display:block; margin:0 auto; }
 /* --- Shape ellipse overlay (2×R50, b/a, PA) drawn over each cutout --- */
 .shape-ellipse{
   position:absolute;
   inset:0;
+  width:100%;
+  height:100%;
   box-sizing:border-box;
   border:4px solid transparent;   /* mirror the .pic border so the viewBox aligns to image content */
   pointer-events:none;            /* let Select-Mode clicks pass through to the cutout */
@@ -69,8 +74,8 @@ textarea,input{ margin:0.2em 0; font-size:0.9em; }
   transform:translate(-50%, -50%); 
   width:40px; 
   height:40px; 
-  border:4px solid #f3f3f3; 
-  border-top:4px solid #0078e7; 
+  border:4px solid var(--rule); 
+  border-top:4px solid var(--accent); 
   border-radius:50%; 
   animation:spin 1s linear infinite; 
   z-index:10;
@@ -92,13 +97,13 @@ textarea,input{ margin:0.2em 0; font-size:0.9em; }
 .pic-error-link {
   display:block;
   margin-top:6px;
-  color:#0078e7;
+  color:var(--link);
   text-decoration:underline;
   cursor:pointer;
   font-weight:500;
 }
 .pic-error-link:hover {
-  color:#0066cc;
+  color:var(--text);
 }
 @keyframes spin {
   0% { transform: translate(-50%, -50%) rotate(0deg); }
@@ -106,18 +111,19 @@ textarea,input{ margin:0.2em 0; font-size:0.9em; }
 }
 .pic-container .pic.hidden{ opacity:0; }
 hr{ margin:1em 0; }
-textarea#input-list, textarea#input-targetid{ width:100%; height:180px; font-family:monospace; }
+textarea#input-list, textarea#input-targetid{ width:100%; height:180px;  }
 #pagination-controls { text-align:center; margin:15px 0; }
 #pagination-controls button { margin:0 5px; }
 
 /* --- Selection mode visuals --- */
 .pic-container.selected img {
-  border: 4px solid #0078e7;
-  box-shadow: 0 0 8px #0078e7;
+  border: 4px solid var(--accent);
+  box-shadow: 0 0 8px var(--accent);
 }
 #select-toggle.active {
-  background: #0078e7;
-  color: white;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
 #select-toggle,
 #download-selected {
@@ -139,36 +145,6 @@ textarea#input-list, textarea#input-targetid{ width:100%; height:180px; font-fam
   z-index: 9999;
 }
 
-/* --- Navigation bar styling --- */
-.topnav {
-  background-color: #004c99;   /* DESI-blue tone */
-  overflow: hidden;
-  padding: 8px 0;
-  text-align: center;
-  border-radius: 6px;
-}
-
-.topnav a {
-  color: #f2f2f2;
-  text-align: center;
-  padding: 10px 18px;
-  text-decoration: none;
-  font-size: 16px;
-  font-weight: 500;
-  transition: background-color 0.3s, color 0.3s;
-}
-
-.topnav a:hover {
-  background-color: #0066cc;   /* slightly lighter blue on hover */
-  color: white;
-}
-
-.topnav a.active {
-  background-color: #0078e7;   /* highlight current page */
-  color: white;
-  font-weight: 600;
-  border-radius: 4px;
-}
 
 </style>
 </head>
@@ -177,8 +153,8 @@ textarea#input-list, textarea#input-targetid{ width:100%; height:180px; font-fam
 
   <nav class="topnav">
     <a href="index.html">Home</a>
-    <a href="interactive.html" class="active">Interactive Catalog Search</a>
-    <a href="cosmic_slice.html">Cosmic Slice Viewer</a>
+    <a href="interactive.html" class="active">Catalog search</a>
+    <a href="cosmic_slice.html">Cosmic slice</a>
   </nav>
 
 <div id="main">
@@ -276,10 +252,12 @@ textarea#input-list, textarea#input-targetid{ width:100%; height:180px; font-fam
                 <option value="hsc-dr3">HSC DR3</option>
                 <option value="galex">GALEX</option>
                 <option value="unwise-neo7">unWISE W1/W2 NE07</option>
+                <option value="euclid-q1-color">Euclid Q1 (VIS+Y+H color)</option>
+                <option value="euclid-q1-vis">Euclid Q1 (VIS only)</option>
               </select>
             </label>
             <label>
-              Side length = <input type="number" id="scale" value="0.25" step="any" min="0.01" max="999"> arcmin
+              Side length = <input type="number" id="scale" value="0.5" step="any" min="0.01" max="999"> arcmin
             </label>
             <label>
               Per page:
@@ -291,6 +269,10 @@ textarea#input-list, textarea#input-targetid{ width:100%; height:180px; font-fam
             </label>
             <label class="nowrap" title="Overlay each cutout with an ellipse showing the galaxy's half-light size (2×R50), axis ratio (b/a) and position angle">
               <input type="checkbox" id="show-ellipses" checked> Show 2×R<sub>50</sub> ellipses
+            </label>
+
+            <label class="nowrap" id="euclid-only-label" style="display:none;" title="Hide galaxies outside the Euclid Q1 footprint (applies to range, cone and TARGETID searches)">
+              <input type="checkbox" id="euclid-only" checked> Only galaxies with Euclid imaging
             </label>
 
             <!-- Run button (note type="button" to avoid submitting the form) -->
@@ -306,6 +288,7 @@ textarea#input-list, textarea#input-targetid{ width:100%; height:180px; font-fam
     Images retrieved from 
     <a href="https://www.legacysurvey.org/acknowledgment/" target="_blank">Legacy Surveys Sky Viewer</a> and 
     <a href="https://skyserver.sdss.org/dr16/en/tools/chart/listinfo.aspx" target="_blank">SDSS</a>. 
+    Euclid Q1 images: ESA/Euclid/Euclid Consortium/NASA, served by <a href="https://alasky.cds.unistra.fr/hips-image-services/hips2fits" target="_blank" rel="noopener">CDS hips2fits</a>. 
     Web interface by <a href="https://github.com/virajvman" target="_blank">Viraj Manwadkar</a>, 
     inspired by <a href="https://yymao.github.io/decals-image-list-tool/" target="_blank">viewer</a> built by <a href="https://yymao.github.io/" target="_blank">Yao-Yuan Mao</a>. 
     <a href="https://github.com/virajvman/desidwarfs_webapp/issues" target="_blank">Issues? </a>
@@ -317,7 +300,7 @@ textarea#input-list, textarea#input-targetid{ width:100%; height:180px; font-fam
 
   <div id="pagination-controls"></div>
 
-  <div id="results-info" style="margin:10px 0; font-size:0.95em; color:#333;"></div>
+  <div id="results-info" style="margin:10px 0; font-size:0.95em; color:var(--dim);"></div>
 
   <div id="list"></div>
 
@@ -332,7 +315,7 @@ textarea#input-list, textarea#input-targetid{ width:100%; height:180px; font-fam
 var _scale,_layer,_source,_allItems=[], catalogData=[];
 var filteredResults = [];
 var currentPage = 1;
-var pageSize = 50;
+var pageSize = 20;   // matches the "Per page" default
 
 
 // Image URL templates
@@ -348,7 +331,21 @@ const _image_urls={
   "hsc-dr3":"https://www.legacysurvey.org/viewer/cutout.jpg?ra=${ra}&dec=${dec}&pixscale=${scale}&layer=${layer}&size=180",
   "galex":"https://www.legacysurvey.org/viewer/cutout.jpg?ra=${ra}&dec=${dec}&pixscale=${scale}&layer=${layer}&size=180",
   "unwise-neo7":"https://www.legacysurvey.org/viewer/cutout.jpg?ra=${ra}&dec=${dec}&pixscale=${scale}&layer=${layer}&size=180",
+  // Public Euclid Q1 HiPS, cut out by CDS hips2fits (North up, East left, like the others).
+  "euclid-q1-color":"https://alasky.cds.unistra.fr/hips-image-services/hips2fits?hips=CDS%2FP%2FEuclid%2FQ1%2Fcolor&ra=${ra}&dec=${dec}&fov=${fov}&width=360&height=360&format=jpg",
+  "euclid-q1-vis":"https://alasky.cds.unistra.fr/hips-image-services/hips2fits?hips=CDS%2FP%2FEuclid%2FQ1%2FVIS&ra=${ra}&dec=${dec}&fov=${fov}&width=360&height=360&format=jpg",
 };
+const _euclid_hips={ "euclid-q1-color":"color", "euclid-q1-vis":"VIS" };
+const isEuclid = () => _layer in _euclid_hips;
+
+// TARGETIDs with Euclid Q1 imaging (scripts/make_euclid_q1_targets.py); loaded on first use.
+let euclidTargets = null;
+async function loadEuclidTargets(){
+    if (euclidTargets) return;
+    const resp = await fetch('euclid_q1_targets.json');
+    if (!resp.ok) throw new Error(`HTTP ${resp.status} fetching euclid_q1_targets.json`);
+    euclidTargets = new Set(await resp.json());
+}
 
 async function loadCatalog() {
     // Parquet via hyparquet (snappy is built in -> no extra compressor dep).
@@ -466,17 +463,24 @@ function addImageRADEC(obj, idx){
     }
 
     let imgUrl,labelText,legacyUrl,spectraUrl;
+    const noEuclid = nearest && isEuclid() && !euclidTargets.has(nearest.targetid);
     if(nearest){
         imgUrl=_image_urls[_source]
             .replace("${ra}",nearest.ra)
             .replace("${dec}",nearest.dec)
             .replace("${scale}",_scale)
+            .replace("${fov}",_scale*180/3600)
             .replace("${layer}",_layer);
 
         labelText=`(${nearest.ra.toFixed(3)}, ${nearest.dec.toFixed(3)})<br>
                    z: ${nearest.z?.toFixed(3)??"NA"}, \\(\\log_{10} M_\\star\\): ${nearest.logm?.toFixed(1)??"NA"}, r: ${nearest.mag_r?.toFixed(1)??"NA"}`;
 
-        legacyUrl=`https://www.legacysurvey.org/viewer?ra=${nearest.ra}&dec=${nearest.dec}&layer=${_layer}&zoom=14`;
+        legacyUrl=`https://www.legacysurvey.org/viewer?ra=${nearest.ra}&dec=${nearest.dec}&layer=${isEuclid() ? "ls-dr9" : _layer}&zoom=14`;
+        if (isEuclid() && !noEuclid) {
+            // larger 2' x 2' view of the same Euclid layer
+            legacyUrl=_image_urls[_source].replace("${ra}",nearest.ra).replace("${dec}",nearest.dec)
+                .replace("${fov}",2/60).replace("width=360&height=360","width=1000&height=1000");
+        }
         spectraUrl=nearest.targetid ? `https://www.legacysurvey.org/viewer/desi-spectrum/dr1/targetid${nearest.targetid}` : null;
         
     } else {
@@ -493,7 +497,7 @@ function addImageRADEC(obj, idx){
     
     // Create image wrapper with relative positioning for spinner
     let imgWrapper=$("<div>").css({position:"relative", width:"100%"});
-    let img=$("<img>").addClass("pic hidden").attr("src",imgUrl).css("cursor","pointer");
+    let img=$("<img>").addClass("pic hidden").attr("src",noEuclid ? "" : imgUrl).css("cursor","pointer");
     // <a> is the positioning context for the ellipse overlay: block + line-height:0 so it
     // tightly wraps the <img> box and the absolutely-positioned SVG aligns to it.
     let linkWrapper=$("<a>").attr("href",legacyUrl).attr("target","_blank")
@@ -505,7 +509,7 @@ function addImageRADEC(obj, idx){
         isFinite(nearest.ba) && isFinite(nearest.pa)) {
         const FOV = 180, c = FOV / 2;                 // cutout is 180 px native, centered on the source
         // semi-major in image pixels = 2·R50[arcsec] / pixscale[arcsec/px].
-        // pixscale is the value sent to the cutout service (the #scale box) -> _scale.
+        // pixscale is the value sent to the cutout service, from the side length -> _scale.
         let rx = (2 * nearest.r50) / _scale;
         let ry = rx * nearest.ba;
         rx = Math.min(rx, FOV); ry = Math.min(ry, FOV);   // don't draw a wildly oversized ellipse
@@ -538,6 +542,13 @@ function addImageRADEC(obj, idx){
 
     container.append(imgWrapper).append(label);
     $("#list").append(container);
+
+    if (noEuclid) {
+        loadingSpinner.remove();
+        linkWrapper.find("svg").remove();
+        imgWrapper.append($("<div>").addClass("pic-error").text("Outside the Euclid Q1 footprint"));
+        return;
+    }
 
     // Image loading with retry logic
     let retryCount = 0;
@@ -573,7 +584,7 @@ function addImageRADEC(obj, idx){
                         .addClass("pic-error-link")
                         .attr("href", legacyUrl)
                         .attr("target", "_blank")
-                        .text("Click to view in Legacy Survey Viewer");
+                        .text(isEuclid() ? "Click to open the larger Euclid image" : "Click to view in Legacy Survey Viewer");
                     errorMsg.append(errorLink);
                 }
                 imgWrapper.append(errorMsg);
@@ -591,9 +602,18 @@ function addImageRADEC(obj, idx){
 
 
 // --- Main run + pagination ---
-function run(){
-    _scale=parseFloat($("#scale").val());
+async function run(){
+    // "Side length" is the cutout width in arcmin; cutouts are 180 px, services take arcsec/px.
+    _scale=(parseFloat($("#scale").val()) || 0.5)*60/180;
     _layer=$("#layer").val(); _source=_layer;
+    if (isEuclid()) {
+        try { await loadEuclidTargets(); }
+        catch (err) {
+            console.error(err);
+            $("#results-info").text("Could not load the Euclid Q1 coverage list.");
+            return;
+        }
+    }
     currentPage=1; // reset to first page
     filterResults();
     renderPage();
@@ -618,7 +638,16 @@ function filterResults(){
           else { filteredResults.push({}); }
         });
     }
+
+    // RA/DEC lists always show every requested position.
+    if (isEuclid() && ftype!=="list" && $("#euclid-only").prop("checked")) {
+        filteredResults=filteredResults.filter(c=>euclidTargets.has(c.targetid));
+    }
 }
+
+$("#layer").on("change", () => {
+    $("#euclid-only-label").css("display", $("#layer").val() in _euclid_hips ? "" : "none");
+});
 
 
 function renderPage(){
@@ -767,6 +796,6 @@ function showToast(message) {
 }
 
 </script>
-<script src="dark-mode-toggle.js"></script>
+<script src="dark-mode-toggle.js?v=3"></script>
 </body>
 </html>

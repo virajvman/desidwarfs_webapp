@@ -2,81 +2,60 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DESI Extragalactic Dwarf Galaxy Catalog</title>
 <script>
-  /* Apply the saved theme to <html> before first paint to avoid a flash of the wrong mode. */
+  /* Light by default; apply the saved theme to <html> before first paint to avoid a flash of the wrong mode. */
   (function () {
+    var saved = null;
     try {
-      if (localStorage.getItem('desidwarfs-dark-mode') === '1') {
-        document.documentElement.classList.add('dark-mode');
-      }
+      saved = localStorage.getItem('desidwarfs-dark-mode');
     } catch (e) {}
+    if (saved === '1') {
+      document.documentElement.classList.add('dark-mode');
+    }
   })();
 </script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pure/2.2.0/base-min.css" />
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pure/2.2.0/buttons-min.css" />
-<link rel="stylesheet" href="site.css?v=2" />
-<style>
-body { background:#fff; margin:0; padding:0; }
-#main { max-width: 1200px; margin: 40px auto; text-align: center; }
-
-.topnav {
-  background-color: #004c99;  
-  overflow: hidden;
-  padding: 8px 0;
-  text-align: center;
-  border-radius: 0;  /* optional, remove rounded corners for full width */
-  width: 100%;       /* full screen */
-  margin: 0;         /* remove any vertical spacing */
-}
-
-.topnav a {
-  color: #f2f2f2;
-  text-align: center;
-  padding: 10px 18px;
-  text-decoration: none;
-  font-size: 16px;
-  font-weight: 500;
-  transition: background-color 0.3s, color 0.3s;
-}
-
-.topnav a:hover {
-  background-color: #0066cc;  
-  color: white;
-}
-
-.topnav a.active {
-  background-color: #0078e7;  
-  color: white;
-  font-weight: 600;
-  border-radius: 4px;
-}
-</style>
+<link rel="stylesheet" href="site.css?v=8" />
 </head>
 
-<body>
+<body class="page-narrow">
 
   <nav class="topnav">
       <a href="index.html" class="active">Home</a>
-      <a href="interactive.html">Interactive Catalog Search</a>
-      <a href="cosmic_slice.html">Cosmic Slice Viewer</a>
+      <a href="interactive.html">Catalog search</a>
+      <a href="cosmic_slice.html">Cosmic slice</a>
   </nav>
 
-  <div id="main">
+  <main id="main" class="column">
     <h1>DESI Extragalactic Dwarf Galaxy Catalog</h1>
-    <p>Welcome to the web portal.</p>
-    <p>Explore the interactive search tool, visualize galaxy cutouts and spectra, or learn more about the dataset.</p>
-    <p class="contact-line">Maintained by Viraj Manwadkar &mdash; questions welcome at <span id="contact-email">virajvm [at] stanford [dot] edu</span></p>
 
-    <button class="pure-button pure-button-primary" onclick="location.href='interactive.html'">
-      Go to Interactive Catalog Search
-    </button>
+    <div class="home-intro">
+      <p>
+        A catalog of more than 450,000 spectroscopically confirmed dwarf galaxies
+        (log M<sub class="star">&#9733;</sub>/M<sub>&#9737;</sub> &lt; 9.25) from Data Release 1 of the Dark Energy
+        Spectroscopic Instrument, reaching out to z &asymp; 0.5. Each galaxy comes with reprocessed
+        Legacy Surveys photometry, emission-line measurements from its DESI spectrum, and
+        derived properties such as stellar mass, H&alpha; star-formation rate and gas-phase metallicity.
+      </p>
+      <p>
+        The catalog-construction code is on GitHub at
+        <a href="https://github.com/virajvman/desi_dwarfs" target="_blank" rel="noopener">virajvman/desi_dwarfs</a>.
+      </p>
+      <p class="contact-line">Maintained by Viraj Manwadkar &mdash; questions welcome at <span id="contact-email">virajvm [at] stanford [dot] edu</span></p>
+    </div>
+
+    <ul class="home-links">
+      <li><a href="interactive.html">search the catalog</a> <span>&mdash; filters, cutouts, spectra, CSV export</span></li>
+      <li><a href="cosmic_slice.html">cosmic slice viewer</a> <span>&mdash; RA&ndash;redshift wedges, colored by stellar mass</span></li>
+    </ul>
 
     <section class="catalog-summary" aria-labelledby="catalog-summary-title">
       <h2 id="catalog-summary-title">Catalog summary</h2>
 
       <div class="pdf-stack" role="list">
-        <figure class="pdf-figure" role="listitem">
+        <figure class="pdf-figure pdf-figure--square" role="listitem">
           <figcaption class="pdf-caption">DESI DR1 dwarf galaxies (colored by stellar mass) tracing the nearby cosmic web, shown together with massive SDSS/NSA galaxies in red.</figcaption>
           <a class="pdf-embed-link" href="catalog_pdfs/dwarf_galaxy_bowtie.pdf" title="Open the full-resolution PDF">
             <img
@@ -147,7 +126,7 @@ body { background:#fff; margin:0; padding:0; }
         </div>
       </div>
     </section>
-  </div>
+  </main>
 
   <script>
     (function() {
@@ -177,6 +156,6 @@ body { background:#fff; margin:0; padding:0; }
       }
     })();
   </script>
-  <script src="dark-mode-toggle.js"></script>
+  <script src="dark-mode-toggle.js?v=3"></script>
 </body>
 </html>

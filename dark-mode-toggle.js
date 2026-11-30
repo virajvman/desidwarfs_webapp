@@ -8,14 +8,8 @@
     return root.classList.contains('dark-mode');
   }
 
-  function setDark(enabled) {
-    if (enabled) {
-      root.classList.add('dark-mode');
-      try { localStorage.setItem(STORAGE_KEY, '1'); } catch (e) {}
-    } else {
-      root.classList.remove('dark-mode');
-      try { localStorage.setItem(STORAGE_KEY, '0'); } catch (e) {}
-    }
+  function apply(enabled) {
+    root.classList.toggle('dark-mode', enabled);
     updateButton();
     // Notify theme-aware components (e.g. Plotly charts) to restyle in place
     // without losing zoom/pan or re-fetching data.
@@ -24,8 +18,11 @@
     } catch (e) {}
   }
 
+  // Light is the default; the toggle's choice is remembered.
   function toggle() {
-    setDark(!isDark());
+    var enabled = !isDark();
+    try { localStorage.setItem(STORAGE_KEY, enabled ? '1' : '0'); } catch (e) {}
+    apply(enabled);
   }
 
   function updateButton() {
